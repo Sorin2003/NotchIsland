@@ -69,6 +69,7 @@ final class NotchViewModel {
         self.musicApp = musicApp
         self.calendar = calendar
         self.geometry = geometry
+        mediaService.openMusicApp = { musicApp.open(andPlay: true) }
     }
 
     var presentation: NotchPresentation {

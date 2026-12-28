@@ -33,7 +33,16 @@ final class NowPlayingService {
     private var lastRunningKinds: Set<BrowserKind> = []
     private var lastArtworkKey: String?
 
-    init() {
+    private let systemPlayer: SystemPlayer
+    /// Called for play when there is nothing that could play.
+    var openMusicApp: () -> Void = {}
+
+    init(systemPlayer: SystemPlayer = .shared) {
+        self.systemPlayer = systemPlayer
+    }
+
+    func start() {
+        guard !isDemoEnabled else { return }
         registerObservers()
         pollRunningPlayers()
         startBrowserPolling()
@@ -106,24 +115,16 @@ final class NowPlayingService {
                 current.isPlaying.toggle()
                 track = current
             } else {
-                if (current.isPlaying ? MediaCommand.pause : .play).send() {
-                    let now = Date()
-                    current.position = current.currentPosition(at: now)
-                    current.positionTimestamp = now
-                    current.isPlaying.toggle()
-                    manualOverride = ManualPlaybackOverride(
-                        locator: locator,
-                        expectedPlaying: current.isPlaying,
-                        expiresAt: now.addingTimeInterval(6.0)
-                    )
-                    track = current
-                }
+                Task { await togglePlayPause(inTab: locator) }
             }
             return
         }
 
-        guard let appName = appleScriptAppName(for: current.source),
-              isAppRunning(for: current.source) else { return }
+        guard let appName = appleScriptAppName(for: current.source) else { return }
+        guard isAppRunning(for: current.source) else {
+            openMusicApp()
+            return
+        }
         runAppleScript("tell application \"\(appName)\" to playpause")
 
         // Optimistically update state so UI responds immediately.
@@ -131,6 +132,35 @@ final class NowPlayingService {
         current.positionTimestamp = Date()
         current.isPlaying.toggle()
         track = current
+    }
+
+    /// Through macOS, for a browser tab that NotchIsland can see but not control.
+    private func togglePlayPause(inTab locator: BrowserTabLocator) async {
+        let hasPlayer = await systemPlayer.exists()
+        guard isCurrentTab(locator), var current = track else { return }
+        guard hasPlayer || current.isPlaying else {
+            openMusicApp()
+            return
+        }
+        guard systemPlayer.send(current.isPlaying ? .pause : .play) else { return }
+        let now = Date()
+        current.position = current.currentPosition(at: now)
+        current.positionTimestamp = now
+        current.isPlaying.toggle()
+        manualOverride = ManualPlaybackOverride(
+            locator: locator,
+            expectedPlaying: current.isPlaying,
+            expiresAt: now.addingTimeInterval(6.0)
+        )
+        track = current
+    }
+
+    /// Skips only when something plays: macOS may open Apple Music for a command nobody can take.
+    private func sendIfPlayerExists(_ command: MediaCommand) {
+        Task {
+            guard await systemPlayer.exists() else { return }
+            _ = systemPlayer.send(command)
+        }
     }
 
     func nextTrack() {
@@ -151,7 +181,7 @@ final class NowPlayingService {
                 }
             } else {
                 manualOverride = nil
-                MediaCommand.next.send()
+                sendIfPlayerExists(.next)
             }
             return
         }
@@ -178,7 +208,7 @@ final class NowPlayingService {
                 track = current
             } else {
                 manualOverride = nil
-                MediaCommand.previous.send()
+                sendIfPlayerExists(.previous)
             }
             return
         }

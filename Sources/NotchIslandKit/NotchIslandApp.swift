@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let controller = NotchWindowController(viewModel: viewModel)
         windowController = controller
         controller.show()
+        viewModel.mediaService.start()
         viewModel.calendar.start()
         viewModel.updater.start()
     }
