@@ -40,7 +40,7 @@ final class NotchViewModel {
     let mediaService: NowPlayingService
     let calendar: CalendarService
     let loginItem = LoginItem()
-    let updater = Updater()
+    let updater: Updater
     var geometry: NotchGeometry
     var isHovering = false
     var isPinned = false
@@ -56,8 +56,14 @@ final class NotchViewModel {
     private var hoverTask: Task<Void, Never>?
     private var desiredHover = false
 
-    init(mediaService: NowPlayingService, calendar: CalendarService = CalendarService(), geometry: NotchGeometry) {
+    init(
+        mediaService: NowPlayingService,
+        calendar: CalendarService = CalendarService(),
+        updater: Updater = Updater(),
+        geometry: NotchGeometry
+    ) {
         self.mediaService = mediaService
+        self.updater = updater
         self.calendar = calendar
         self.geometry = geometry
     }
@@ -144,7 +150,7 @@ final class NotchViewModel {
             // These can change in System Settings while the popup is closed.
             loginItem.refresh()
             calendar.refresh()
-            updater.checkIfStale()
+            updater.checkNow()
         }
         let wasExpanded = presentation.isExpanded
         if !wasExpanded { returnToFirstPage() }

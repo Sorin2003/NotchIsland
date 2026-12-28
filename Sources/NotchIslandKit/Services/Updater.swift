@@ -52,8 +52,18 @@ final class Updater {
         ?? URL(string: "https://api.github.com/repos/Sorin2003/NotchIsland/releases/latest")!
 
     private let logger = Logger(subsystem: "com.sorin.NotchIsland", category: "Updater")
+    private let installedVersion: String?
+    private let fetchNewest: () async throws -> Data
     private var checkTask: Task<Void, Never>?
-    private var lastCheck: ContinuousClock.Instant?
+    private var isChecking = false
+
+    init(
+        installedVersion: String? = Updater.currentVersion,
+        fetchNewest: @escaping () async throws -> Data = Updater.askGitHub
+    ) {
+        self.installedVersion = installedVersion
+        self.fetchNewest = fetchNewest
+    }
 
     /// Checks now and then once a day, or sooner while GitHub cannot be reached.
     func start() {
@@ -70,9 +80,9 @@ final class Updater {
         checkTask = nil
     }
 
-    /// For when the settings open: a fresh look, but not at every click.
-    func checkIfStale() {
-        if let lastCheck, lastCheck.duration(to: .now) < .seconds(900) { return }
+    /// For when the settings open, so a version published a moment ago is offered too.
+    func checkNow() {
+        guard !isChecking else { return }
         Task { await check() }
     }
 
@@ -97,16 +107,22 @@ final class Updater {
 
     @discardableResult
     private func check() async -> Bool {
-        guard let current = Self.currentVersion else { return true }
-        var request = URLRequest(url: Self.feed, cachePolicy: .reloadIgnoringLocalCacheData)
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        guard let (data, _) = try? await URLSession.shared.data(for: request),
-              let release = AppRelease(json: data)
-        else { return false }
-        lastCheck = .now
+        guard let installedVersion else { return true }
+        isChecking = true
+        defer { isChecking = false }
+        let previous = status
+        guard let data = try? await fetchNewest(), let release = AppRelease(json: data) else { return false }
+        // The person may have pressed Update while GitHub was answering.
         if case .installing = status { return true }
-        status = release.isNewer(than: current) ? .available(release) : .upToDate
+        guard status == previous else { return true }
+        status = release.isNewer(than: installedVersion) ? .available(release) : .upToDate
         return true
+    }
+
+    private static func askGitHub() async throws -> Data {
+        var request = URLRequest(url: feed, cachePolicy: .reloadIgnoringLocalCacheData)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        return try await URLSession.shared.data(for: request).0
     }
 }
 
