@@ -26,8 +26,8 @@ While something plays, the island stays small: artwork on the left of the notch,
 |---|---|---|---|---|
 | Apple Music, Spotify | Yes | Yes | Yes | Yes |
 | Safari, Chrome, Brave, Edge with JavaScript access | Yes | Yes | Next works on YouTube only; previous restarts the video | Yes |
-| The same browsers without JavaScript access | Title on known sites, artwork on YouTube | Media keys | Media keys | No |
-| Opera | Title on known sites, artwork on YouTube | Media keys | Media keys | No |
+| The same browsers without JavaScript access | Title on known sites, artwork on YouTube | Yes | Where the site supports it | No |
+| Opera | Title on known sites, artwork on YouTube | Yes | Where the site supports it | No |
 
 Known sites are YouTube, Vimeo, Twitch, Netflix and SoundCloud. Other sites appear when their tab is active and playing.
 
@@ -41,7 +41,7 @@ Opera removed the scripting command that JavaScript access needs, so it cannot b
 
 ## Install
 
-1. Download `NotchIsland-1.0.3.dmg` from the [`Installer`](Installer) folder, open it and drag NotchIsland to Applications. There is also a `.pkg` that installs it for you.
+1. Download `NotchIsland-1.0.4.dmg` from the [`Installer`](Installer) folder, open it and drag NotchIsland to Applications. There is also a `.pkg` that installs it for you.
 2. Open NotchIsland. macOS will refuse the first time, because the app is not notarized by Apple. Click **Done**, not Move to Trash.
 3. Go to **System Settings › Privacy & Security**, scroll down to NotchIsland, click **Open Anyway** and confirm. You do this once for each version you download.
 
@@ -55,18 +55,17 @@ When there is a new version, a dot appears on the gear and the settings offer an
 
 If you installed NotchIsland with the `.pkg`, macOS does not let it replace itself, so the settings send you to the download page instead.
 
-Versions before 1.0.2 do not check for updates. Download 1.0.2 once by hand, and give it the permissions below again.
+Versions before 1.0.2 do not check for updates. Download the newest version once by hand, and give it the permission below again.
 
 ### Permissions
 
-macOS asks for these as they are needed:
+macOS asks for **Automation** once for each player and browser, so NotchIsland can read what is playing and control it. That is the only permission it needs.
 
-- **Automation**, once for each player and browser, to read what is playing and control it.
-- **Accessibility**, to send the play, next and previous media keys. It is only needed for browsers without JavaScript access.
+From 1.0.2 on, every version is signed with the same certificate, so macOS should keep this permission when you update.
 
-From 1.0.2 on, every version is signed with the same certificate, so macOS should keep these permissions when you update.
+Versions before 1.0.4 also asked for **Accessibility**, which macOS 27 calls overriding system protections. NotchIsland no longer uses it, so you can remove it from that list in System Settings › Privacy & Security.
 
-**If YouTube or other browser controls do not work**, macOS may be holding on to the permission of an older version. Go to System Settings › Privacy & Security › **Accessibility**, select NotchIsland and remove it with the minus button. Then add it again with the plus button and turn it on. Check under **Automation** too that your browser is turned on for NotchIsland.
+**If YouTube or other browser controls do not work**, go to System Settings › Privacy & Security › **Automation** and check that your browser is turned on under NotchIsland.
 
 ### Optional: the progress bar for browser video
 
@@ -122,7 +121,8 @@ To try an update without publishing it, set `NOTCH_UPDATE_FEED` to the address o
 
 - Firefox, Arc and other browsers are not supported.
 - Brave and Edge use the same code as Chrome but have not been tested.
-- Media keys go to whichever app macOS considers the current player, which may not be the one in the island.
+- In browsers without JavaScript access, play, pause and skip go to whichever app macOS considers the current player, which may not be the one in the island. Safari ignores them for a video that started by itself, until you press play on the page once.
+- Those controls use a part of macOS that Apple does not document (MediaRemote), so a later macOS version could stop them from working.
 - The island appears only on the built-in display.
 
 ## Contributing

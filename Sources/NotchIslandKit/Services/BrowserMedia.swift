@@ -294,7 +294,7 @@ nonisolated enum BrowserMedia {
     }
 
     static func tabScript(for locator: BrowserTabLocator, action: ControlAction) -> String {
-        assert(locator.kind.supportsJavaScript, "\(locator.kind.appName) cannot run JavaScript; use media keys")
+        assert(locator.kind.supportsJavaScript, "\(locator.kind.appName) cannot run JavaScript; use MediaCommand")
         let js = validateEmbeddedJS(controlJavaScript(for: action))
         let command = locator.kind.isSafari
             ? "do JavaScript \"\(js)\" in tab foundT of window foundW"

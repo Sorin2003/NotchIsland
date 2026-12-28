@@ -19,7 +19,6 @@ final class NowPlayingService {
     var currentBrowserTab: BrowserTabLocator?
     var browserSetupNeeded: Set<BrowserKind> = []
     private(set) var currentBrowserHasJS = false
-    var hasMediaKeyPermission: Bool = MediaKeySender.hasPermission
 
     private let logger = Logger(subsystem: "com.sorin.NotchIsland", category: "NowPlaying")
     private var musicObserver: NSObjectProtocol?
@@ -35,9 +34,6 @@ final class NowPlayingService {
     private var lastArtworkKey: String?
 
     init() {
-        if hasMediaKeyPermission {
-            logger.info("MediaKey permission ready on launch")
-        }
         registerObservers()
         pollRunningPlayers()
         startBrowserPolling()
@@ -89,15 +85,6 @@ final class NowPlayingService {
         }
     }
 
-    func requestMediaControlPermission() {
-        MediaKeySender.openAccessibilitySettings()
-        refreshMediaKeyPermission()
-    }
-
-    func refreshMediaKeyPermission() {
-        hasMediaKeyPermission = MediaKeySender.hasPermission
-    }
-
     func togglePlayPause() {
         guard var current = track else { return }
         if current.source == .demo {
@@ -119,9 +106,7 @@ final class NowPlayingService {
                 current.isPlaying.toggle()
                 track = current
             } else {
-                let sent = MediaKeySender.send(MediaKeySender.playPause, promptIfNeeded: true)
-                hasMediaKeyPermission = MediaKeySender.hasPermission
-                if sent {
+                if (current.isPlaying ? MediaCommand.pause : .play).send() {
                     let now = Date()
                     current.position = current.currentPosition(at: now)
                     current.positionTimestamp = now
@@ -166,8 +151,7 @@ final class NowPlayingService {
                 }
             } else {
                 manualOverride = nil
-                _ = MediaKeySender.send(MediaKeySender.next, promptIfNeeded: true)
-                hasMediaKeyPermission = MediaKeySender.hasPermission
+                MediaCommand.next.send()
             }
             return
         }
@@ -194,8 +178,7 @@ final class NowPlayingService {
                 track = current
             } else {
                 manualOverride = nil
-                _ = MediaKeySender.send(MediaKeySender.previous, promptIfNeeded: true)
-                hasMediaKeyPermission = MediaKeySender.hasPermission
+                MediaCommand.previous.send()
             }
             return
         }
@@ -545,16 +528,6 @@ final class NowPlayingService {
     }
 
     func scanBrowsers() async {
-        if !hasMediaKeyPermission {
-            if MediaKeySender.needsRelaunchForPermission {
-                MediaKeySender.relaunchCurrentApp()
-                return
-            }
-            hasMediaKeyPermission = MediaKeySender.hasPermission
-            if hasMediaKeyPermission {
-                logger.info("MediaKey permission ready")
-            }
-        }
         guard !isDemoEnabled, !isScanning else { return }
         isScanning = true
         defer { isScanning = false }

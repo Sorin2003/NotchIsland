@@ -87,11 +87,9 @@ struct NotchRootView: View {
                 get: { service.isDemoEnabled },
                 set: { service.setDemo($0) }
             ),
-            needsAccessibility: !service.hasMediaKeyPermission,
             browsersToSetUp: BrowserKind.allCases.filter { service.browserSetupNeeded.contains($0) },
             installUpdate: { viewModel.updater.install() },
             openDownloadPage: { viewModel.updater.openDownloadPage() },
-            allowAccessibility: { service.requestMediaControlPermission() },
             quit: { NSApp.terminate(nil) }
         )
         .shadow(color: .black.opacity(0.42), radius: 20, x: 0, y: 8)

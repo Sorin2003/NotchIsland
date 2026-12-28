@@ -164,28 +164,9 @@ struct ExpandedNotchView: View {
                         .frame(height: 12)
 
                     HStack {
-                        if track.source.browserKind != nil && !service.currentBrowserHasJS && !service.hasMediaKeyPermission {
-                            Button {
-                                service.requestMediaControlPermission()
-                            } label: {
-                                Text("Allow controls ↗")
-                                    .font(.system(size: 10.5, weight: .medium))
-                                    .foregroundStyle(.white.opacity(0.88))
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Color.black, in: Capsule(style: .continuous))
-                                    .overlay(
-                                        Capsule(style: .continuous)
-                                            .strokeBorder(Color.white.opacity(0.24), lineWidth: 0.75)
-                                    )
-                            }
-                            .buttonStyle(TactileScaleButtonStyle(pressedScale: 0.94))
-                            .help("Enable Accessibility permission for background Play/Pause")
-                        } else {
-                            Text(track.isPlaying ? "Playing" : "Paused")
-                                .font(.system(size: 10.5, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.50))
-                        }
+                        Text(track.isPlaying ? "Playing" : "Paused")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.50))
 
                         Spacer()
 

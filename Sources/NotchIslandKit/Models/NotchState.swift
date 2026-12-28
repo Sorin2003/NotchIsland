@@ -133,9 +133,8 @@ final class NotchViewModel {
     func setShowingSettings(_ value: Bool) {
         guard value != isShowingSettings else { return }
         if value {
-            // Both can change in System Settings while the popup is closed.
+            // This can change in System Settings while the popup is closed.
             loginItem.refresh()
-            mediaService.refreshMediaKeyPermission()
             updater.checkIfStale()
         }
         let wasExpanded = presentation.isExpanded

@@ -7,11 +7,9 @@ struct SettingsView: View {
     let loginWasRefused: Bool
     @Binding var staysOpen: Bool
     @Binding var showsDemo: Bool
-    let needsAccessibility: Bool
     let browsersToSetUp: [BrowserKind]
     let installUpdate: () -> Void
     let openDownloadPage: () -> Void
-    let allowAccessibility: () -> Void
     let quit: () -> Void
 
     var body: some View {
@@ -30,17 +28,6 @@ struct SettingsView: View {
             )
             toggle("Keep the island open", detail: "Until you click somewhere else", isOn: $staysOpen)
             toggle("Show a demo track", isOn: $showsDemo)
-
-            if needsAccessibility {
-                HStack(spacing: 12) {
-                    label(
-                        "Play and pause in browsers",
-                        detail: "Needs Accessibility access. If NotchIsland is already on there, remove it and add it again."
-                    )
-                    Spacer(minLength: 0)
-                    pillButton("Allow…", action: allowAccessibility)
-                }
-            }
 
             if !browsersToSetUp.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {

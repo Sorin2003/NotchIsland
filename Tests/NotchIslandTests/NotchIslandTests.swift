@@ -604,8 +604,8 @@ struct NotchIslandTests {
         let view = SettingsView(
             update: .failed(release),
             opensAtLogin: .constant(false), loginWasRefused: true, staysOpen: .constant(true), showsDemo: .constant(true),
-            needsAccessibility: true, browsersToSetUp: BrowserKind.allCases,
-            installUpdate: {}, openDownloadPage: {}, allowAccessibility: {}, quit: {}
+            browsersToSetUp: BrowserKind.allCases,
+            installUpdate: {}, openDownloadPage: {}, quit: {}
         )
         let height = NSHostingView(rootView: view).fittingSize.height
         #expect(height > 200)
