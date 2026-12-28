@@ -45,6 +45,12 @@ Opera removed the scripting command that JavaScript access needs, so it cannot b
 2. Open NotchIsland. macOS will refuse the first time, because the app is not notarized by Apple. Click **Done**, not Move to Trash.
 3. Go to **System Settings › Privacy & Security**, scroll down to NotchIsland, click **Open Anyway** and confirm. You do this once for each version you download.
 
+With [Homebrew](https://brew.sh), this replaces step 1:
+
+```bash
+brew install --cask sorin2003/tap/notchisland
+```
+
 NotchIsland has no icon in the Dock or menu bar: point at the notch to open it. The disk image window shows these steps too. If you use the `.pkg`, macOS blocks the package instead of the app, and you allow it the same way.
 
 If you would rather not run an app that Apple has not checked, build it from source instead.
