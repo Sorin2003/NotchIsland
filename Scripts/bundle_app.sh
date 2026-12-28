@@ -48,9 +48,9 @@ cat > "${CONTENTS_DIR}/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.4</string>
+    <string>1.1.0</string>
     <key>CFBundleVersion</key>
-    <string>5</string>
+    <string>6</string>
     <key>LSMinimumSystemVersion</key>
     <string>15.0</string>
     <key>LSUIElement</key>
@@ -59,6 +59,8 @@ cat > "${CONTENTS_DIR}/Info.plist" <<'PLIST'
     <true/>
     <key>NSAppleEventsUsageDescription</key>
     <string>NotchIsland reads what's playing in Music, Spotify and your browser to show it in your notch.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>NotchIsland shows your events in the notch. It only reads them, and they stay on this Mac.</string>
 </dict>
 </plist>
 PLIST

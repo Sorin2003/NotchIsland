@@ -17,29 +17,79 @@ struct ExpandedNotchView: View {
             header
                 .frame(height: viewModel.geometry.notchHeight)
 
-            Group {
-                if let track = service.track {
-                    nowPlayingContent(track: track)
-                } else {
-                    emptyStateContent
+            ZStack(alignment: .top) {
+                switch viewModel.page {
+                case .nowPlaying:
+                    playerPage
+                        .transition(pageTransition(from: .leading))
+                case .calendar:
+                    CalendarPageView(service: viewModel.calendar)
+                        .padding(.leading, Self.arrowMargin)
+                        .padding(.trailing, 26)
+                        .padding(.top, 8)
+                        .padding(.bottom, 14)
+                        .overlay(alignment: .leading) { pageArrow(to: .nowPlaying) }
+                        .transition(pageTransition(from: .trailing))
                 }
             }
-            .padding(.horizontal, 26)
-            .padding(.top, 8)
-            .padding(.bottom, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
+    }
+
+    private var playerPage: some View {
+        let hasCalendar = viewModel.calendar.isEnabled
+        return Group {
+            if let track = service.track {
+                nowPlayingContent(track: track)
+            } else {
+                emptyStateContent
+            }
+        }
+        .padding(.leading, 26)
+        .padding(.trailing, hasCalendar ? Self.arrowMargin : 26)
+        .padding(.top, 8)
+        .padding(.bottom, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .overlay(alignment: .trailing) {
+            if hasCalendar { pageArrow(to: .calendar) }
+        }
+    }
+
+    // MARK: - Pages
+
+    /// Leaves room for an arrow between the content and the straight side of the island.
+    private static let arrowMargin: CGFloat = 36
+
+    private func pageArrow(to page: NotchPage) -> some View {
+        let isForward = page == .calendar
+        return Button {
+            viewModel.showPage(page)
+        } label: {
+            Image(systemName: isForward ? "chevron.right" : "chevron.left")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.white.opacity(0.55))
+                .frame(width: Self.arrowMargin - NotchGeometry.expandedShoulder, height: 64)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(TactileScaleButtonStyle())
+        .padding(isForward ? .trailing : .leading, NotchGeometry.expandedShoulder)
+        .help(isForward ? "Calendar" : "Now Playing")
+        .accessibilityLabel(isForward ? "Show the calendar" : "Show the player")
+    }
+
+    private func pageTransition(from edge: Edge) -> AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .move(edge: edge))
     }
 
     private var header: some View {
         HStack(spacing: 6) {
             if !viewModel.geometry.hasHardwareNotch {
-                Text("Now Playing")
+                Text(viewModel.page == .calendar ? "Calendar" : "Now Playing")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.white.opacity(0.45))
             }
             Spacer()
-            if isPinned && !viewModel.geometry.hasHardwareNotch {
+            if isPinned && (!viewModel.geometry.hasHardwareNotch || viewModel.page == .calendar) {
                 pinBadge
             }
             settingsButton

@@ -603,7 +603,8 @@ struct NotchIslandTests {
         let release = try #require(AppRelease(json: releaseJSON(tag: "v1.0.10")))
         let view = SettingsView(
             update: .failed(release),
-            opensAtLogin: .constant(false), loginWasRefused: true, staysOpen: .constant(true), showsDemo: .constant(true),
+            opensAtLogin: .constant(false), loginWasRefused: true, staysOpen: .constant(true),
+            showsCalendar: .constant(true), calendarWasRefused: true, showsDemo: .constant(true),
             browsersToSetUp: BrowserKind.allCases,
             installUpdate: {}, openDownloadPage: {}, quit: {}
         )

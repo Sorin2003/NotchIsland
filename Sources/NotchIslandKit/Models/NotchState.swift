@@ -38,12 +38,17 @@ enum NotchPresentation: Equatable {
 @Observable
 final class NotchViewModel {
     let mediaService: NowPlayingService
+    let calendar: CalendarService
     let loginItem = LoginItem()
     let updater = Updater()
     var geometry: NotchGeometry
     var isHovering = false
     var isPinned = false
     private(set) var isShowingSettings = false
+    private(set) var page: NotchPage = .nowPlaying
+    /// The player is shorter than the calendar, so a swipe back can leave the pointer below the island.
+    /// Until the pointer moves to it, or further away, the island stays open.
+    private(set) var staysOpenBelowPlayer = false
     /// Measured from the popup, whose rows depend on what still needs setting up.
     var settingsHeight: CGFloat = 0
     var reduceMotion = false
@@ -51,8 +56,9 @@ final class NotchViewModel {
     private var hoverTask: Task<Void, Never>?
     private var desiredHover = false
 
-    init(mediaService: NowPlayingService, geometry: NotchGeometry) {
+    init(mediaService: NowPlayingService, calendar: CalendarService = CalendarService(), geometry: NotchGeometry) {
         self.mediaService = mediaService
+        self.calendar = calendar
         self.geometry = geometry
     }
 
@@ -72,7 +78,7 @@ final class NotchViewModel {
         case .compact:
             geometry.compactSize
         case .expanded:
-            geometry.expandedSize
+            geometry.expandedSize(for: page)
         }
     }
 
@@ -116,6 +122,7 @@ final class NotchViewModel {
         guard value != isHovering else { return }
         let wasExpanded = presentation.isExpanded
         let animation = transitionAnimation(expanding: value || isPinned || isShowingSettings, wasExpanded: wasExpanded)
+        if !wasExpanded { returnToFirstPage() }
         withAnimation(animation) {
             isHovering = value
         }
@@ -125,6 +132,7 @@ final class NotchViewModel {
         guard value != isPinned else { return }
         let wasExpanded = presentation.isExpanded
         let animation = transitionAnimation(expanding: value || isHovering || isShowingSettings, wasExpanded: wasExpanded)
+        if !wasExpanded { returnToFirstPage() }
         withAnimation(animation) {
             isPinned = value
         }
@@ -133,15 +141,54 @@ final class NotchViewModel {
     func setShowingSettings(_ value: Bool) {
         guard value != isShowingSettings else { return }
         if value {
-            // This can change in System Settings while the popup is closed.
+            // These can change in System Settings while the popup is closed.
             loginItem.refresh()
+            calendar.refresh()
             updater.checkIfStale()
         }
         let wasExpanded = presentation.isExpanded
+        if !wasExpanded { returnToFirstPage() }
         let animation = transitionAnimation(expanding: value || isHovering || isPinned, wasExpanded: wasExpanded)
         withAnimation(animation) {
             isShowingSettings = value
         }
+    }
+
+    // MARK: - Pages
+
+    func showPage(_ newPage: NotchPage) {
+        guard newPage != page, newPage != .calendar || calendar.isEnabled else { return }
+        if newPage == .calendar {
+            calendar.goToToday()
+            calendar.refresh()
+        }
+        staysOpenBelowPlayer = newPage == .nowPlaying
+        withAnimation(reduceMotion ? .easeOut(duration: 0.18) : .spring(response: 0.34, dampingFraction: 0.90)) {
+            page = newPage
+        }
+    }
+
+    /// Whether the pointer is still where the calendar was after a move back to the player.
+    func staysOpen(at point: CGPoint, isOverIsland: Bool) -> Bool {
+        guard staysOpenBelowPlayer else { return false }
+        let calendarRect = geometry.islandScreenRect(for: geometry.expandedSize(for: .calendar), inflate: 6)
+        staysOpenBelowPlayer = !isOverIsland && presentation.isExpanded && calendarRect.contains(point)
+        return staysOpenBelowPlayer
+    }
+
+    /// The island always opens on the player. Called while it is closed, so nothing is seen to move.
+    private func returnToFirstPage() {
+        page = .nowPlaying
+        staysOpenBelowPlayer = false
+    }
+
+    func setShowsCalendar(_ value: Bool) {
+        if value, calendar.access == .notAsked {
+            // The island floats above everything, so the popup would cover the question macOS asks.
+            setShowingSettings(false)
+        }
+        calendar.setEnabled(value)
+        if !value { showPage(.nowPlaying) }
     }
 
     /// A click on the island itself, away from its buttons.

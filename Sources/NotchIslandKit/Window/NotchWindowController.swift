@@ -9,6 +9,8 @@ final class NotchWindowController {
     private var localMouseMonitor: Any?
     private var globalClickMonitor: Any?
     private var localKeyMonitor: Any?
+    private var localScrollMonitor: Any?
+    private var pageSwipe = PageSwipe()
     private var screenObserver: NSObjectProtocol?
     private var spaceObserver: NSObjectProtocol?
     private var wakeObserver: NSObjectProtocol?
@@ -40,6 +42,7 @@ final class NotchWindowController {
         if let localMouseMonitor { NSEvent.removeMonitor(localMouseMonitor) }
         if let globalClickMonitor { NSEvent.removeMonitor(globalClickMonitor) }
         if let localKeyMonitor { NSEvent.removeMonitor(localKeyMonitor) }
+        if let localScrollMonitor { NSEvent.removeMonitor(localScrollMonitor) }
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         let wsCenter = NSWorkspace.shared.notificationCenter
         if let spaceObserver { wsCenter.removeObserver(spaceObserver) }
@@ -48,6 +51,7 @@ final class NotchWindowController {
         localMouseMonitor = nil
         globalClickMonitor = nil
         localKeyMonitor = nil
+        localScrollMonitor = nil
         screenObserver = nil
         spaceObserver = nil
         wakeObserver = nil
@@ -148,6 +152,22 @@ final class NotchWindowController {
             self.updatePointerState(mouseLocation: NSEvent.mouseLocation)
             return nil
         }
+
+        localScrollMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.scrollWheel]
+        ) { [weak self] event in
+            if let self, event.window === self.panel { self.followSwipe(event) }
+            return event
+        }
+    }
+
+    /// A mouse wheel has no phases, so it only ever scrolls the list of events.
+    private func followSwipe(_ event: NSEvent) {
+        if event.phase == .began { pageSwipe.begin() }
+        guard event.phase == .began || event.phase == .changed, viewModel.presentation.isExpanded,
+              let page = pageSwipe.move(x: event.scrollingDeltaX, y: event.scrollingDeltaY)
+        else { return }
+        viewModel.showPage(page)
     }
 
     private func activeHitRect() -> CGRect {
@@ -163,7 +183,7 @@ final class NotchWindowController {
     private func isInside(_ mouseLocation: NSPoint) -> Bool {
         if activeHitRect().contains(mouseLocation) { return true }
         return viewModel.isShowingSettings
-            && viewModel.geometry.settingsScreenRect(height: viewModel.settingsHeight).contains(mouseLocation)
+            && viewModel.geometry.settingsScreenRect(height: viewModel.settingsHeight, page: viewModel.page).contains(mouseLocation)
     }
 
     private func updatePointerState(mouseLocation: NSPoint) {
@@ -174,7 +194,8 @@ final class NotchWindowController {
             return
         }
         // The panel is larger than what it draws, so clicks beside the island must reach what is below.
-        let inside = isInside(mouseLocation)
+        let isOverIsland = isInside(mouseLocation)
+        let inside = viewModel.staysOpen(at: mouseLocation, isOverIsland: isOverIsland) || isOverIsland
         if panel.ignoresMouseEvents == inside {
             panel.ignoresMouseEvents = !inside
         }

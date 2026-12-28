@@ -14,6 +14,7 @@ struct NotchGeometry: Equatable {
     static let expandedExtraWidth: CGFloat = 148
     static let expandedMinWidth: CGFloat = 408
     static let expandedBodyHeight: CGFloat = 136
+    static let calendarBodyHeight: CGFloat = 186
     /// How far the shoulders of the open island flare past its straight sides.
     static let expandedShoulder: CGFloat = 12
     static let settingsWidth: CGFloat = 300
@@ -116,16 +117,24 @@ struct NotchGeometry: Equatable {
         )
     }
 
+    func expandedSize(for page: NotchPage) -> CGSize {
+        switch page {
+        case .nowPlaying: expandedSize
+        case .calendar: CGSize(width: expandedSize.width, height: notchHeight + Self.calendarBodyHeight)
+        }
+    }
+
     var panelSize: CGSize {
-        CGSize(
+        let tallest = max(expandedSize(for: .nowPlaying).height, expandedSize(for: .calendar).height)
+        return CGSize(
             width: expandedSize.width + 48,
-            height: expandedSize.height + Self.settingsGap + Self.settingsMaxHeight + 48
+            height: tallest + Self.settingsGap + Self.settingsMaxHeight + 48
         )
     }
 
     /// The settings popup hangs below the open island, lined up with its right side.
-    func settingsScreenRect(height: CGFloat) -> CGRect {
-        let island = islandScreenRect(for: expandedSize)
+    func settingsScreenRect(height: CGFloat, page: NotchPage = .nowPlaying) -> CGRect {
+        let island = islandScreenRect(for: expandedSize(for: page))
         return CGRect(
             x: island.maxX - Self.expandedShoulder - Self.settingsWidth,
             y: island.minY - Self.settingsGap - height,

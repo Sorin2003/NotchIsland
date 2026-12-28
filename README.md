@@ -16,9 +16,18 @@ While something plays, the island stays small: artwork on the left of the notch,
 - **Click** the island to pin it open. Press Esc or click elsewhere to unpin it.
 - **Click the artwork** to jump to the app or browser tab that is playing.
 - **Drag the progress bar** to seek.
-- **Click the gear** for the settings: open at login, a demo track, updates and quit. NotchIsland has no Dock or menu bar icon, so everything is here.
+- **See your calendar:** turn on **Calendar** in the settings, then click the arrow on the right of the island or swipe left with two fingers. Swipe right to go back.
+- **Click the gear** for the settings: open at login, the calendar, a demo track, updates and quit. NotchIsland has no Dock or menu bar icon, so everything is here.
 
 ![The settings popup below the open island](docs/images/settings.png)
+
+### Calendar
+
+The calendar page shows a month and the events of the day you pick. Today opens at what is still to come. Click an event to open the Calendar app.
+
+![The calendar page: a month on the left, the events of the day on the right](docs/images/calendar.png)
+
+It shows the calendars that are in Apple's Calendar app, including Google, Exchange and other accounts you added to macOS. Invitations you declined are left out. NotchIsland only reads events and never adds or changes them.
 
 ## What works where
 
@@ -41,7 +50,7 @@ Opera removed the scripting command that JavaScript access needs, so it cannot b
 
 ## Install
 
-1. Download `NotchIsland-1.0.4.dmg` from the [`Installer`](Installer) folder, open it and drag NotchIsland to Applications. There is also a `.pkg` that installs it for you.
+1. Download `NotchIsland-1.1.0.dmg` from the [`Installer`](Installer) folder, open it and drag NotchIsland to Applications. There is also a `.pkg` that installs it for you.
 2. Open NotchIsland. macOS will refuse the first time, because the app is not notarized by Apple. Click **Done**, not Move to Trash.
 3. Go to **System Settings › Privacy & Security**, scroll down to NotchIsland, click **Open Anyway** and confirm. You do this once for each version you download.
 
@@ -61,13 +70,16 @@ When there is a new version, a dot appears on the gear and the settings offer an
 
 If you installed NotchIsland with the `.pkg`, macOS does not let it replace itself, so the settings send you to the download page instead.
 
-Versions before 1.0.2 do not check for updates. Download the newest version once by hand, and give it the permission below again.
+Versions before 1.0.2 do not check for updates. Download the newest version once by hand, and give it the permissions below again.
 
 ### Permissions
 
-macOS asks for **Automation** once for each player and browser, so NotchIsland can read what is playing and control it. That is the only permission it needs.
+macOS asks for these as they are needed:
 
-From 1.0.2 on, every version is signed with the same certificate, so macOS should keep this permission when you update.
+- **Automation**, once for each player and browser, so NotchIsland can read what is playing and control it.
+- **Calendars**, only if you turn on the calendar page. Choose full access: macOS has no permission for reading events alone.
+
+From 1.0.2 on, every version is signed with the same certificate, so macOS should keep these permissions when you update.
 
 Versions before 1.0.4 also asked for **Accessibility**, which macOS 27 calls overriding system protections. NotchIsland no longer uses it, so you can remove it from that list in System Settings › Privacy & Security.
 
@@ -88,6 +100,7 @@ NotchIsland has no analytics and no server of its own.
 
 - About every two seconds it reads the address and title of the open tabs in each supported browser that is running. With JavaScript access, it also looks for audio and video in each page. This stays on your Mac.
 - It downloads artwork from the address given by the player or page. For YouTube videos it also asks YouTube for the title and channel, which sends YouTube the video's ID.
+- With the calendar page on, it reads your events to show them. They stay on your Mac.
 - Once a day, and when you open the settings, it asks GitHub which version is the newest. GitHub sees your IP address, as it does with any download.
 
 ## Build from source
@@ -117,8 +130,8 @@ To try an update without publishing it, set `NOTCH_UPDATE_FEED` to the address o
 
 | Folder | Contents |
 |---|---|
-| `Sources/NotchIslandKit/Models` | Track, geometry and island state |
-| `Sources/NotchIslandKit/Services` | Reading and controlling the players and browsers, updates, login item |
+| `Sources/NotchIslandKit/Models` | Track, calendar, geometry and island state |
+| `Sources/NotchIslandKit/Services` | Reading and controlling the players and browsers, reading the calendar, updates, login item |
 | `Sources/NotchIslandKit/Views` | The SwiftUI interface |
 | `Sources/NotchIslandKit/Window` | The window around the notch, hover and clicks |
 | `Tests` | Unit tests, including the generated AppleScript |
@@ -130,6 +143,7 @@ To try an update without publishing it, set `NOTCH_UPDATE_FEED` to the address o
 - In browsers without JavaScript access, play, pause and skip go to whichever app macOS considers the current player, which may not be the one in the island. Safari ignores them for a video that started by itself, until you press play on the page once.
 - Those controls use a part of macOS that Apple does not document (MediaRemote), so a later macOS version could stop them from working.
 - The island appears only on the built-in display.
+- The calendar page also shows calendars that are unticked in the Calendar app, because macOS does not tell other apps which ones are hidden.
 
 ## Contributing
 

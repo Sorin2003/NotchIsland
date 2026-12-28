@@ -70,7 +70,7 @@ struct NotchRootView: View {
 
     /// Placed where `NotchGeometry.settingsScreenRect(height:)` expects it.
     private var settingsPopup: some View {
-        let island = viewModel.geometry.expandedSize
+        let island = viewModel.geometry.expandedSize(for: viewModel.page)
         let service = viewModel.mediaService
         return SettingsView(
             update: viewModel.updater.status,
@@ -83,6 +83,11 @@ struct NotchRootView: View {
                 get: { viewModel.isPinned },
                 set: { viewModel.setPinned($0) }
             ),
+            showsCalendar: Binding(
+                get: { viewModel.calendar.isEnabled },
+                set: { viewModel.setShowsCalendar($0) }
+            ),
+            calendarWasRefused: viewModel.calendar.isEnabled && viewModel.calendar.access == .denied,
             showsDemo: Binding(
                 get: { service.isDemoEnabled },
                 set: { service.setDemo($0) }

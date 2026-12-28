@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let controller = NotchWindowController(viewModel: viewModel)
         windowController = controller
         controller.show()
+        viewModel.calendar.start()
         viewModel.updater.start()
     }
 
@@ -49,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         windowController?.tearDown()
         windowController = nil
         viewModel?.updater.stop()
+        viewModel?.calendar.stop()
         viewModel?.mediaService.tearDown()
     }
 }

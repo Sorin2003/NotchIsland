@@ -6,6 +6,8 @@ struct SettingsView: View {
     @Binding var opensAtLogin: Bool
     let loginWasRefused: Bool
     @Binding var staysOpen: Bool
+    @Binding var showsCalendar: Bool
+    let calendarWasRefused: Bool
     @Binding var showsDemo: Bool
     let browsersToSetUp: [BrowserKind]
     let installUpdate: () -> Void
@@ -27,6 +29,13 @@ struct SettingsView: View {
                 isOn: $opensAtLogin
             )
             toggle("Keep the island open", detail: "Until you click somewhere else", isOn: $staysOpen)
+            toggle(
+                "Calendar",
+                detail: calendarWasRefused
+                    ? "Give NotchIsland full access in System Settings › Privacy & Security › Calendars."
+                    : "Your events, on a page to the right",
+                isOn: $showsCalendar
+            )
             toggle("Show a demo track", isOn: $showsDemo)
 
             if !browsersToSetUp.isEmpty {
