@@ -6,6 +6,15 @@ import UniformTypeIdentifiers
 nonisolated struct MusicApp: Hashable, Sendable {
     let bundleIdentifier: String
     let name: String
+
+    static func installed(_ bundleIdentifier: String) -> MusicApp? {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) else { return nil }
+        let name = FileManager.default.displayName(atPath: url.path)
+        return MusicApp(
+            bundleIdentifier: bundleIdentifier,
+            name: name.hasSuffix(".app") ? String(name.dropLast(4)) : name
+        )
+    }
 }
 
 /// Which app the empty player opens: Apple Music, Spotify or any other app on this Mac.
@@ -21,7 +30,7 @@ final class MusicAppChoice {
     private let defaults: UserDefaults
     private let find: @MainActor (String) -> MusicApp?
 
-    init(defaults: UserDefaults = .standard, find: @escaping @MainActor (String) -> MusicApp? = MusicAppChoice.installedApp) {
+    init(defaults: UserDefaults = .standard, find: @escaping @MainActor (String) -> MusicApp? = { MusicApp.installed($0) }) {
         self.defaults = defaults
         self.find = find
         picked = defaults.string(forKey: Self.key)
@@ -86,14 +95,5 @@ final class MusicAppChoice {
         end repeat
         end tell
         """
-    }
-
-    private static func installedApp(_ bundleIdentifier: String) -> MusicApp? {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) else { return nil }
-        let name = FileManager.default.displayName(atPath: url.path)
-        return MusicApp(
-            bundleIdentifier: bundleIdentifier,
-            name: name.hasSuffix(".app") ? String(name.dropLast(4)) : name
-        )
     }
 }

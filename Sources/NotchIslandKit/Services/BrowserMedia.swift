@@ -49,6 +49,15 @@ nonisolated struct YouTubeOEmbed: Decodable, Sendable {
 }
 
 nonisolated enum BrowserMedia {
+    /// The tab that plays a title from Control Center. Tab titles often add the name of the site.
+    static func tab(playing title: String, among candidates: [BrowserMediaCandidate]) -> BrowserTabLocator? {
+        let named = candidates.filter {
+            !title.isEmpty && !$0.payload.t.isEmpty
+                && ($0.payload.t.localizedCaseInsensitiveContains(title) || title.localizedCaseInsensitiveContains($0.payload.t))
+        }
+        return (named.first { $0.payload.p } ?? named.first ?? candidates.first { $0.payload.p })?.locator
+    }
+
     enum ControlAction {
         case togglePlayPause
         case seek(seconds: Double)

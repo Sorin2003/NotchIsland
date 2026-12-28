@@ -4,8 +4,9 @@ import Foundation
 struct SystemPlayer {
     var exists: () async -> Bool
     var send: (MediaCommand) -> Bool
+    var seek: (Double) -> Void
 
-    static let shared = SystemPlayer(exists: hasPlayer, send: { $0.send() })
+    static let shared = SystemPlayer(exists: hasPlayer, send: { $0.send() }, seek: { MediaCommand.seek(to: $0) })
 
     private typealias Request = @convention(c) (
         AnyClass, Selector, AnyObject, @escaping @convention(block) (AnyObject?, NSError?) -> Void

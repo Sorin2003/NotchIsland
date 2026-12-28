@@ -12,7 +12,8 @@ private final class FakeSystem {
     var player: SystemPlayer {
         SystemPlayer(
             exists: { self.questions += 1; return self.hasPlayer },
-            send: { self.commands.append($0); return true }
+            send: { self.commands.append($0); return true },
+            seek: { _ in }
         )
     }
 }

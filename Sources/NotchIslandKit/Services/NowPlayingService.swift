@@ -34,21 +34,140 @@ final class NowPlayingService {
     private var lastArtworkKey: String?
 
     private let systemPlayer: SystemPlayer
+    private let reader: NowPlayingReader
+    /// What macOS says is playing, and when it said so.
+    private var systemTrack: (track: SystemTrack, receivedAt: Date)?
+    private var systemUpdates = 0
+    private var clearTask: Task<Void, Never>?
+    /// True while macOS refuses to say what plays, so each player and browser is asked instead.
+    private(set) var asksApps = false
     /// Called for play when there is nothing that could play.
     var openMusicApp: () -> Void = {}
 
-    init(systemPlayer: SystemPlayer = .shared) {
+    private let askApps: (NowPlayingService) -> Void
+
+    init(
+        systemPlayer: SystemPlayer = .shared,
+        reader: NowPlayingReader = NowPlayingReader(),
+        askApps: @escaping (NowPlayingService) -> Void = { $0.startAskingApps() }
+    ) {
         self.systemPlayer = systemPlayer
+        self.reader = reader
+        self.askApps = askApps
     }
 
     func start() {
         guard !isDemoEnabled else { return }
+        reader.onChange = { [weak self] in self?.update(to: $0) }
+        reader.start()
+    }
+
+    func tearDown() {
+        reader.stop()
+        clearTask?.cancel()
+        clearTask = nil
+        stopAskingApps()
+    }
+
+    // MARK: - Control Center
+
+    func update(to state: SystemPlayerState) {
+        guard !isDemoEnabled else { return }
+        systemUpdates += 1
+        switch state {
+        case .track(let new):
+            clearTask?.cancel()
+            clearTask = nil
+            if asksApps {
+                asksApps = false
+                stopAskingApps()
+            }
+            systemTrack = (new, Date())
+            showSystemTrack()
+        case .nothing:
+            guard systemTrack != nil, clearTask == nil else { return }
+            // Browsers have no player for a moment between two videos.
+            clearTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                self?.clearSystemTrack()
+            }
+        case .refused:
+            guard !asksApps else { return }
+            logger.notice("macOS does not say what is playing; asking each player and browser")
+            clearSystemTrack()
+            asksApps = true
+            askApps(self)
+        }
+    }
+
+    private func clearSystemTrack() {
+        clearTask?.cancel()
+        clearTask = nil
+        guard systemTrack != nil else { return }
+        systemTrack = nil
+        track = nil
+    }
+
+    private func showSystemTrack() {
+        guard let (new, receivedAt) = systemTrack else { return }
+        let source = Self.source(of: new)
+        let title = new.title.isEmpty ? source.displayName : new.title
+        let isSame = track?.source == source && track?.title == title && track?.artist == new.artist
+        var artwork = isSame ? track?.artwork : nil
+        var accent = isSame ? track?.accent ?? .white : .white
+        if let data = new.artwork, let image = NSImage(data: data) {
+            artwork = image
+            accent = ArtworkColorExtractor.extractAccent(from: image)
+        }
+        track = NowPlayingTrack(
+            title: title,
+            artist: new.artist,
+            album: new.album,
+            duration: new.duration,
+            position: new.position,
+            isPlaying: new.isPlaying,
+            source: source,
+            artwork: artwork,
+            accent: accent,
+            positionTimestamp: receivedAt,
+            rate: new.rate > 0 ? new.rate : 1
+        )
+    }
+
+    static func source(of track: SystemTrack) -> MediaSource {
+        let identifier = track.parentApp.isEmpty ? track.app : track.parentApp
+        switch identifier {
+        case "com.apple.Music": return .music
+        case "com.spotify.client": return .spotify
+        default:
+            if let kind = BrowserKind.allCases.first(where: { $0.bundleIdentifier == identifier }) {
+                return .browser(kind)
+            }
+            let name = MusicApp.installed(identifier)?.name ?? track.appName
+            return .app(bundleIdentifier: identifier, name: name.isEmpty ? "Unknown app" : name)
+        }
+    }
+
+    /// The island reacts at once. A player may ignore a command, and then nothing would correct it.
+    private func correctIfIgnored() {
+        let updates = systemUpdates
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard let self, self.systemUpdates == updates else { return }
+            self.showSystemTrack()
+        }
+    }
+
+    // MARK: - Asking the apps
+
+    private func startAskingApps() {
         registerObservers()
         pollRunningPlayers()
         startBrowserPolling()
     }
 
-    func tearDown() {
+    private func stopAskingApps() {
         let center = DistributedNotificationCenter.default()
         if let musicObserver { center.removeObserver(musicObserver) }
         if let spotifyObserver { center.removeObserver(spotifyObserver) }
@@ -60,7 +179,13 @@ final class NowPlayingService {
         oEmbedTask = nil
         browserPollTask?.cancel()
         browserPollTask = nil
+        browserSetupNeeded = []
+        currentBrowserTab = nil
+        currentBrowserHasJS = false
+        manualOverride = nil
     }
+
+    // MARK: - Demo
 
     func setDemo(_ enabled: Bool) {
         isDemoEnabled = enabled
@@ -90,9 +215,11 @@ final class NowPlayingService {
                 track = nil
                 lastArtworkKey = nil
             }
-            pollRunningPlayers()
+            if asksApps { pollRunningPlayers() } else { showSystemTrack() }
         }
     }
+
+    // MARK: - Controls
 
     func togglePlayPause() {
         guard var current = track else { return }
@@ -102,6 +229,11 @@ final class NowPlayingService {
             current.positionTimestamp = Date()
             current.isPlaying.toggle()
             track = current
+            return
+        }
+
+        if systemTrack != nil {
+            Task { await togglePlayPauseInControlCenter() }
             return
         }
 
@@ -132,6 +264,22 @@ final class NowPlayingService {
         current.positionTimestamp = Date()
         current.isPlaying.toggle()
         track = current
+    }
+
+    private func togglePlayPauseInControlCenter() async {
+        let hasPlayer = await systemPlayer.exists()
+        guard systemTrack != nil, var current = track else { return }
+        guard hasPlayer || current.isPlaying else {
+            openMusicApp()
+            return
+        }
+        guard systemPlayer.send(current.isPlaying ? .pause : .play) else { return }
+        let now = Date()
+        current.position = current.currentPosition(at: now)
+        current.positionTimestamp = now
+        current.isPlaying.toggle()
+        track = current
+        correctIfIgnored()
     }
 
     /// Through macOS, for a browser tab that NotchIsland can see but not control.
@@ -174,6 +322,10 @@ final class NowPlayingService {
             track = next
             return
         }
+        if systemTrack != nil {
+            sendIfPlayerExists(.next)
+            return
+        }
         if case .browser = current.source, let locator = currentBrowserTab {
             if currentBrowserHasJS {
                 Task {
@@ -196,6 +348,10 @@ final class NowPlayingService {
             current.position = 0
             current.positionTimestamp = Date()
             track = current
+            return
+        }
+        if systemTrack != nil {
+            sendIfPlayerExists(.previous)
             return
         }
         if case .browser = current.source, let locator = currentBrowserTab {
@@ -225,6 +381,11 @@ final class NowPlayingService {
         track = current
 
         if current.source == .demo { return }
+        if systemTrack != nil {
+            systemPlayer.seek(clamped)
+            correctIfIgnored()
+            return
+        }
         if case .browser = current.source, let locator = currentBrowserTab {
             guard currentBrowserHasJS, current.duration > 0 else { return }
             Task {
@@ -244,12 +405,28 @@ final class NowPlayingService {
             }
             return
         }
+        if let track, case .browser(let kind) = track.source {
+            Task { await showTab(of: kind, playing: track.title) }
+        }
         guard let bundleID = track?.source.bundleIdentifier,
               let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
         else { return }
         let config = NSWorkspace.OpenConfiguration()
         config.activates = true
         NSWorkspace.shared.openApplication(at: url, configuration: config)
+    }
+
+    /// Control Center does not say which tab plays, so this looks for it when the person wants to see it.
+    private func showTab(of kind: BrowserKind, playing title: String) async {
+        let output = await ScriptRunner.run(BrowserMedia.scanScript(for: kind))
+        let result = BrowserMedia.parse(
+            kind: kind, stdout: output.stdout, stderr: output.stderr, status: output.status,
+            browserIsPlayingAudio: PowerAssertionDetector.activeMediaBrowsers().contains(kind)
+        )
+        guard case .scanned(let candidates, _) = result,
+              let locator = BrowserMedia.tab(playing: title, among: candidates)
+        else { return }
+        _ = await ScriptRunner.run(BrowserMedia.focusScript(for: locator))
     }
 
     // MARK: - Observers
@@ -802,7 +979,7 @@ final class NowPlayingService {
         switch source {
         case .music: "Music"
         case .spotify: "Spotify"
-        case .browser, .demo: nil
+        case .browser, .app, .demo: nil
         }
     }
 

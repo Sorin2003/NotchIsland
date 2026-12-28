@@ -1,6 +1,6 @@
 # NotchIsland
 
-NotchIsland turns the MacBook notch into a small media player. It shows what is playing in Apple Music, Spotify or your browser, and lets you control it without leaving the app you are in.
+NotchIsland turns the MacBook notch into a small media player. It shows what is playing in Apple Music, Spotify, your browser or any other app, and lets you control it without leaving the app you are in.
 
 **[Website and download](https://eightyit.ro/notchisland/)**
 
@@ -29,18 +29,13 @@ The calendar page shows a month and the events of the day you pick. Today opens 
 
 It shows the calendars that are in Apple's Calendar app, including Google, Exchange and other accounts you added to macOS. Invitations you declined are left out. NotchIsland only reads events and never adds or changes them.
 
-## What works where
+## What it can show
 
-| Source | Title and artwork | Play / pause | Previous / next | Seek |
-|---|---|---|---|---|
-| Apple Music, Spotify | Yes | Yes | Yes | Yes |
-| Safari, Chrome, Brave, Edge with JavaScript access | Yes | Yes | Next works on YouTube only; previous restarts the video | Yes |
-| The same browsers without JavaScript access | Title on known sites, artwork on YouTube | Yes | Where the site supports it | No |
-| Opera | Title on known sites, artwork on YouTube | Yes | Where the site supports it | No |
+The island shows what macOS shows under Now Playing in Control Center: title, artist, artwork and position. That covers Apple Music, Spotify, video and music in a browser, and other apps that tell macOS what they play. When several things play, macOS decides which one is current.
 
-Known sites are YouTube, Vimeo, Twitch, Netflix and SoundCloud. Other sites appear when their tab is active and playing.
+Play, pause, skip and seek go to that player, and work wherever it accepts them. Many sites have no previous or next.
 
-Opera removed the scripting command that JavaScript access needs, so it cannot be turned on there.
+Clicking the artwork opens the app. In Safari, Chrome, Opera, Brave and Edge it also switches to the tab that is playing.
 
 ## Requirements
 
@@ -50,7 +45,7 @@ Opera removed the scripting command that JavaScript access needs, so it cannot b
 
 ## Install
 
-1. Download `NotchIsland-1.1.4.dmg` from the [`Installer`](Installer) folder, open it and drag NotchIsland to Applications. There is also a `.pkg` that installs it for you.
+1. Download `NotchIsland-1.2.0.dmg` from the [`Installer`](Installer) folder, open it and drag NotchIsland to Applications. There is also a `.pkg` that installs it for you.
 2. Open NotchIsland. macOS will refuse the first time, because the app is not notarized by Apple. Click **Done**, not Move to Trash.
 3. Go to **System Settings › Privacy & Security**, scroll down to NotchIsland, click **Open Anyway** and confirm. You do this once for each version you download.
 
@@ -76,30 +71,21 @@ Versions before 1.0.2 do not check for updates. Download the newest version once
 
 macOS asks for these as they are needed:
 
-- **Automation**, once for each player and browser, so NotchIsland can read what is playing and control it.
+- **Automation**, when you click the artwork of something playing in a browser, so NotchIsland can find its tab, and when play opens Apple Music or Spotify for you, so it can start the music. Showing and controlling what plays needs no permission.
 - **Calendars**, only if you turn on the calendar page. Choose full access: macOS has no permission for reading events alone.
 
 From 1.0.2 on, every version is signed with the same certificate, so macOS should keep these permissions when you update.
 
 Versions before 1.0.4 also asked for **Accessibility**, which macOS 27 calls overriding system protections. NotchIsland no longer uses it, so you can remove it from that list in System Settings › Privacy & Security.
 
-**If YouTube or other browser controls do not work**, go to System Settings › Privacy & Security › **Automation** and check that your browser is turned on under NotchIsland.
-
-### Optional: the progress bar for browser video
-
-Seeking in a browser needs JavaScript access:
-
-- **Safari:** Settings › Advanced › Show features for web developers, then Develop › Allow JavaScript from Apple Events
-- **Chrome, Brave, Edge:** View › Developer › Allow JavaScript from Apple Events
-
-Think before turning this on. It lets every app that you have allowed to control the browser run code in your open pages, not only NotchIsland.
+Versions before 1.2.0 needed JavaScript access in the browser for the progress bar. If you turned on **Allow JavaScript from Apple Events** only for NotchIsland, turn it off again: it lets every app that you have allowed to control the browser run code in your open pages.
 
 ## Privacy
 
 NotchIsland has no analytics and no server of its own.
 
-- About every two seconds it reads the address and title of the open tabs in each supported browser that is running. With JavaScript access, it also looks for audio and video in each page. This stays on your Mac.
-- It downloads artwork from the address given by the player or page. For YouTube videos it also asks YouTube for the title and channel, which sends YouTube the video's ID.
+- It asks macOS what is playing. This stays on your Mac.
+- When you click the artwork of something playing in a browser, it reads the addresses and titles of the open tabs to find the right one. This stays on your Mac too.
 - With the calendar page on, it reads your events to show them. They stay on your Mac.
 - Once a day, and when you open the settings, it asks GitHub which version is the newest. GitHub sees your IP address, as it does with any download.
 
@@ -131,23 +117,23 @@ To try an update without publishing it, set `NOTCH_UPDATE_FEED` to the address o
 | Folder | Contents |
 |---|---|
 | `Sources/NotchIslandKit/Models` | Track, calendar, geometry and island state |
-| `Sources/NotchIslandKit/Services` | Reading and controlling the players and browsers, reading the calendar, updates, login item |
+| `Sources/NotchIslandKit/Services` | Reading and controlling what plays, reading the calendar, updates, login item |
 | `Sources/NotchIslandKit/Views` | The SwiftUI interface |
 | `Sources/NotchIslandKit/Window` | The window around the notch, hover and clicks |
 | `Tests` | Unit tests, including the generated AppleScript |
 
 ## Known limitations
 
-- Firefox, Arc and other browsers are not supported.
-- Brave and Edge use the same code as Chrome but have not been tested.
-- In browsers without JavaScript access, play, pause and skip go to whichever app macOS considers the current player, which may not be the one in the island. Safari ignores them for a video that started by itself, until you press play on the page once.
-- Those controls use a part of macOS that Apple does not document (MediaRemote), so a later macOS version could stop them from working.
+- macOS lets only Apple's own programs read what is playing, so NotchIsland reads it with a small script in `osascript`, which comes with macOS. Neither this nor the controls (MediaRemote) are documented by Apple, so a later macOS version could stop them from working.
+- If macOS refuses, NotchIsland asks Apple Music, Spotify and the open browser tabs itself, as it did before 1.2.0. That needs Automation for each of them, reads the tabs every two seconds, gets artwork and titles for YouTube videos from YouTube, and shows less.
+- Firefox, Arc, Brave and Edge have not been tested.
+- Safari ignores the controls for a video that started by itself, until you press play on the page once.
 - The island appears only on the built-in display.
 - The calendar page also shows calendars that are unticked in the Calendar app, because macOS does not tell other apps which ones are hidden.
 
 ## Contributing
 
-Bug reports and pull requests are welcome. For a bug, please include your macOS version, the player or browser, and whether JavaScript access is on. Run `swift test` before opening a pull request.
+Bug reports and pull requests are welcome. For a bug, please include your macOS version, and the player or browser. Run `swift test` before opening a pull request.
 
 ## License
 

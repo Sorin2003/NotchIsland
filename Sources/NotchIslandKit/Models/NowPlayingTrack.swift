@@ -65,6 +65,8 @@ enum MediaSource: Equatable, Sendable {
     case music
     case spotify
     case browser(BrowserKind)
+    /// Any other app that macOS says is playing.
+    case app(bundleIdentifier: String, name: String)
     case demo
 
     var displayName: String {
@@ -72,6 +74,7 @@ enum MediaSource: Equatable, Sendable {
         case .music: "Apple Music"
         case .spotify: "Spotify"
         case .browser(let kind): kind.shortName
+        case .app(_, let name): name
         case .demo: "Demo"
         }
     }
@@ -81,6 +84,7 @@ enum MediaSource: Equatable, Sendable {
         case .music: "com.apple.Music"
         case .spotify: "com.spotify.client"
         case .browser(let kind): kind.bundleIdentifier
+        case .app(let bundleIdentifier, _): bundleIdentifier
         case .demo: nil
         }
     }
@@ -90,6 +94,7 @@ enum MediaSource: Equatable, Sendable {
         case .music: "music.note"
         case .spotify: "dot.radiowaves.left.and.right"
         case .browser(let kind): kind.isSafari ? "safari" : "globe"
+        case .app: "play.circle"
         case .demo: "waveform"
         }
     }
@@ -111,6 +116,8 @@ struct NowPlayingTrack: Equatable {
     var artwork: NSImage?
     var accent: Color
     var positionTimestamp: Date
+    /// How fast the position moves, such as 2 for a video at double speed.
+    var rate: Double = 1
 
     var subtitle: String {
         if artist.isEmpty && album.isEmpty {
@@ -124,7 +131,7 @@ struct NowPlayingTrack: Equatable {
     }
 
     func currentPosition(at date: Date) -> Double {
-        let elapsed = isPlaying ? date.timeIntervalSince(positionTimestamp) : 0
+        let elapsed = isPlaying ? date.timeIntervalSince(positionTimestamp) * rate : 0
         let raw = position + elapsed
         if duration > 0 {
             return min(max(raw, 0), duration)
