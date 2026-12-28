@@ -17,6 +17,8 @@ final class NotchPanel: NSPanel {
         acceptsMouseMovedEvents = true
         ignoresMouseEvents = true
         animationBehavior = .none
+        // Everything here is drawn on black, so its switches need their dark look.
+        appearance = NSAppearance(named: .darkAqua)
 
         // Sit cleanly above the menu bar and around the hardware notch.
         level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)

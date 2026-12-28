@@ -48,9 +48,9 @@ cat > "${CONTENTS_DIR}/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.1</string>
+    <string>1.0.2</string>
     <key>CFBundleVersion</key>
-    <string>2</string>
+    <string>3</string>
     <key>LSMinimumSystemVersion</key>
     <string>15.0</string>
     <key>LSUIElement</key>
@@ -63,10 +63,13 @@ cat > "${CONTENTS_DIR}/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-# Set SIGN_IDENTITY to choose a certificate, or to "-" for an ad-hoc signature with no personal data.
-# By default a local Apple Development certificate is used when there is one, so that macOS keeps
-# the permissions you granted from one build to the next.
+# Set SIGN_IDENTITY to choose a certificate, or to "-" for an ad-hoc signature.
+# By default the self-signed "NotchIsland" certificate is used, or a local Apple Development one.
+# With the same certificate every time, macOS keeps the permissions you granted from one build to the next.
 if [[ -z "${SIGN_IDENTITY:-}" ]]; then
+    SIGN_IDENTITY="$(security find-identity -p codesigning 2>/dev/null | awk -F'"' '$2 == "NotchIsland" {print $2; exit}')"
+fi
+if [[ -z "${SIGN_IDENTITY}" ]]; then
     SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development:/{print $2; exit}')"
 fi
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"

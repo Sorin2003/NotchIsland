@@ -16,7 +16,9 @@ While something plays, the island stays small: artwork on the left of the notch,
 - **Click** the island to pin it open. Press Esc or click elsewhere to unpin it.
 - **Click the artwork** to jump to the app or browser tab that is playing.
 - **Drag the progress bar** to seek.
-- The **menu bar icon** has launch at login, a demo track and quit.
+- **Click the gear** for the settings: open at login, a demo track, updates and quit. NotchIsland has no Dock or menu bar icon, so everything is here.
+
+![The settings popup below the open island](docs/images/settings.png)
 
 ## What works where
 
@@ -39,13 +41,21 @@ Opera removed the scripting command that JavaScript access needs, so it cannot b
 
 ## Install
 
-1. Download `NotchIsland-1.0.1.dmg` from the [`Installer`](Installer) folder, open it and drag NotchIsland to Applications. There is also a `.pkg` that installs it for you.
+1. Download `NotchIsland-1.0.2.dmg` from the [`Installer`](Installer) folder, open it and drag NotchIsland to Applications. There is also a `.pkg` that installs it for you.
 2. Open NotchIsland. macOS will refuse the first time, because the app is not notarized by Apple. Click **Done**, not Move to Trash.
 3. Go to **System Settings › Privacy & Security**, scroll down to NotchIsland, click **Open Anyway** and confirm. You do this once for each version you download.
 
-NotchIsland has no Dock icon: look for it in the menu bar and at the notch. The disk image window shows these steps too. If you use the `.pkg`, macOS blocks the package instead of the app, and you allow it the same way.
+NotchIsland has no icon in the Dock or menu bar: point at the notch to open it. The disk image window shows these steps too. If you use the `.pkg`, macOS blocks the package instead of the app, and you allow it the same way.
 
 If you would rather not run an app that Apple has not checked, build it from source instead.
+
+### Updates
+
+When there is a new version, a dot appears on the gear and the settings offer an **Update** button. It downloads the new version, checks that it is signed with the same certificate as the one you have, replaces the app and opens it again. You do not need Open Anyway for these updates.
+
+If you installed NotchIsland with the `.pkg`, macOS does not let it replace itself, so the settings send you to the download page instead.
+
+Versions before 1.0.2 do not check for updates. Download 1.0.2 once by hand, and give it the permissions below again.
 
 ### Permissions
 
@@ -54,7 +64,9 @@ macOS asks for these as they are needed:
 - **Automation**, once for each player and browser, to read what is playing and control it.
 - **Accessibility**, to send the play, next and previous media keys. It is only needed for browsers without JavaScript access.
 
-The installer is not signed with a Developer ID, so macOS may ask for these permissions again after an update.
+From 1.0.2 on, every version is signed with the same certificate, so macOS should keep these permissions when you update.
+
+**If YouTube or other browser controls do not work**, macOS may be holding on to the permission of an older version. Go to System Settings › Privacy & Security › **Accessibility**, select NotchIsland and remove it with the minus button. Then add it again with the plus button and turn it on. Check under **Automation** too that your browser is turned on for NotchIsland.
 
 ### Optional: the progress bar for browser video
 
@@ -71,6 +83,7 @@ NotchIsland has no analytics and no server of its own.
 
 - About every two seconds it reads the address and title of the open tabs in each supported browser that is running. With JavaScript access, it also looks for audio and video in each page. This stays on your Mac.
 - It downloads artwork from the address given by the player or page. For YouTube videos it also asks YouTube for the title and channel, which sends YouTube the video's ID.
+- Once a day, and when you open the settings, it asks GitHub which version is the newest. GitHub sees your IP address, as it does with any download.
 
 ## Build from source
 
@@ -83,7 +96,9 @@ Scripts/make_installer.sh    # build the .dmg and .pkg in Installer/
 Scripts/make_dmg_background.sh   # redraw the steps shown in the .dmg window
 ```
 
-`bundle_app.sh` uses your Apple Development certificate if you have one, so macOS keeps the permissions between builds. `make_installer.sh` signs without an identity, so your email address does not end up in the file. Set `SIGN_IDENTITY` to choose a certificate for either script.
+Published versions are signed with a self-signed certificate named "NotchIsland". Both scripts use it when it is in the keychain. Without it, `bundle_app.sh` uses your Apple Development certificate if you have one, so macOS keeps the permissions between builds, and `make_installer.sh` signs without an identity, so your email address does not end up in the file. Set `SIGN_IDENTITY` to choose a certificate for either script.
+
+Installed copies accept only updates signed with the certificate they are signed with, so your own build does not update itself to the published version.
 
 To try the interface without playing anything, quit NotchIsland and start it with a demo track:
 
@@ -91,12 +106,14 @@ To try the interface without playing anything, quit NotchIsland and start it wit
 NOTCH_DEMO=1 NOTCH_PIN=1 build/NotchIsland.app/Contents/MacOS/NotchIsland
 ```
 
+To try an update without publishing it, set `NOTCH_UPDATE_FEED` to the address of a file in the format of GitHub's latest release.
+
 ### How the code is organised
 
 | Folder | Contents |
 |---|---|
 | `Sources/NotchIslandKit/Models` | Track, geometry and island state |
-| `Sources/NotchIslandKit/Services` | Reading and controlling the players and browsers |
+| `Sources/NotchIslandKit/Services` | Reading and controlling the players and browsers, updates, login item |
 | `Sources/NotchIslandKit/Views` | The SwiftUI interface |
 | `Sources/NotchIslandKit/Window` | The window around the notch, hover and clicks |
 | `Tests` | Unit tests, including the generated AppleScript |

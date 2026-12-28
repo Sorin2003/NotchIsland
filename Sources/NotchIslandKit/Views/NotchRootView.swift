@@ -45,7 +45,7 @@ struct NotchRootView: View {
             )
             .contentShape(shape)
             .onTapGesture {
-                viewModel.togglePin()
+                viewModel.handleIslandClick()
             }
             .opacity(shouldShowShell(for: presentation) ? 1.0 : 0.0)
             .animation(
@@ -56,11 +56,51 @@ struct NotchRootView: View {
                 ),
                 value: hasMedia
             )
+
+            if viewModel.isShowingSettings {
+                settingsPopup
+                    .transition(settingsTransition)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onChange(of: reduceMotion, initial: true) { _, newValue in
             viewModel.reduceMotion = newValue
         }
+    }
+
+    /// Placed where `NotchGeometry.settingsScreenRect(height:)` expects it.
+    private var settingsPopup: some View {
+        let island = viewModel.geometry.expandedSize
+        let service = viewModel.mediaService
+        return SettingsView(
+            update: viewModel.updater.status,
+            opensAtLogin: Binding(
+                get: { viewModel.loginItem.isEnabled },
+                set: { viewModel.loginItem.setEnabled($0) }
+            ),
+            staysOpen: Binding(
+                get: { viewModel.isPinned },
+                set: { viewModel.setPinned($0) }
+            ),
+            showsDemo: Binding(
+                get: { service.isDemoEnabled },
+                set: { service.setDemo($0) }
+            ),
+            needsAccessibility: !service.hasMediaKeyPermission,
+            browsersToSetUp: BrowserKind.allCases.filter { service.browserSetupNeeded.contains($0) },
+            installUpdate: { viewModel.updater.install() },
+            openDownloadPage: { viewModel.updater.openDownloadPage() },
+            allowAccessibility: { service.requestMediaControlPermission() },
+            quit: { NSApp.terminate(nil) }
+        )
+        .shadow(color: .black.opacity(0.42), radius: 20, x: 0, y: 8)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewModel.settingsHeight = $0 }
+        .frame(width: island.width - NotchGeometry.expandedShoulder * 2, alignment: .trailing)
+        .padding(.top, island.height + NotchGeometry.settingsGap)
+    }
+
+    private var settingsTransition: AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94, anchor: .topTrailing))
     }
 
     private func shouldShowShell(for presentation: NotchPresentation) -> Bool {

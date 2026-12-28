@@ -16,11 +16,16 @@ enum NotchPresentation: Equatable {
         return false
     }
 
-    static func resolve(hasMedia: Bool, isHovering: Bool, isPinned: Bool) -> NotchPresentation {
+    static func resolve(
+        hasMedia: Bool,
+        isHovering: Bool,
+        isPinned: Bool,
+        isShowingSettings: Bool = false
+    ) -> NotchPresentation {
         if isPinned {
             return .expanded(pinned: true)
         }
-        if isHovering {
+        if isHovering || isShowingSettings {
             return .expanded(pinned: false)
         }
         if hasMedia {
@@ -33,9 +38,14 @@ enum NotchPresentation: Equatable {
 @Observable
 final class NotchViewModel {
     let mediaService: NowPlayingService
+    let loginItem = LoginItem()
+    let updater = Updater()
     var geometry: NotchGeometry
     var isHovering = false
     var isPinned = false
+    private(set) var isShowingSettings = false
+    /// Measured from the popup, whose rows depend on what still needs setting up.
+    var settingsHeight: CGFloat = 0
     var reduceMotion = false
 
     private var hoverTask: Task<Void, Never>?
@@ -50,7 +60,8 @@ final class NotchViewModel {
         NotchPresentation.resolve(
             hasMedia: mediaService.track != nil,
             isHovering: isHovering,
-            isPinned: isPinned
+            isPinned: isPinned,
+            isShowingSettings: isShowingSettings
         )
     }
 
@@ -69,7 +80,7 @@ final class NotchViewModel {
         switch presentation {
         case .idle: 6
         case .compact: 8
-        case .expanded: 12
+        case .expanded: NotchGeometry.expandedShoulder
         }
     }
 
@@ -104,7 +115,7 @@ final class NotchViewModel {
     func setHovering(_ value: Bool) {
         guard value != isHovering else { return }
         let wasExpanded = presentation.isExpanded
-        let animation = transitionAnimation(expanding: value || isPinned, wasExpanded: wasExpanded)
+        let animation = transitionAnimation(expanding: value || isPinned || isShowingSettings, wasExpanded: wasExpanded)
         withAnimation(animation) {
             isHovering = value
         }
@@ -113,14 +124,47 @@ final class NotchViewModel {
     func setPinned(_ value: Bool) {
         guard value != isPinned else { return }
         let wasExpanded = presentation.isExpanded
-        let animation = transitionAnimation(expanding: value || isHovering, wasExpanded: wasExpanded)
+        let animation = transitionAnimation(expanding: value || isHovering || isShowingSettings, wasExpanded: wasExpanded)
         withAnimation(animation) {
             isPinned = value
         }
     }
 
-    func togglePin() {
-        setPinned(!isPinned)
+    func setShowingSettings(_ value: Bool) {
+        guard value != isShowingSettings else { return }
+        if value {
+            // Both can change in System Settings while the popup is closed.
+            loginItem.refresh()
+            mediaService.refreshMediaKeyPermission()
+            updater.checkIfStale()
+        }
+        let wasExpanded = presentation.isExpanded
+        let animation = transitionAnimation(expanding: value || isHovering || isPinned, wasExpanded: wasExpanded)
+        withAnimation(animation) {
+            isShowingSettings = value
+        }
+    }
+
+    /// A click on the island itself, away from its buttons.
+    func handleIslandClick() {
+        if isShowingSettings {
+            setShowingSettings(false)
+        } else {
+            setPinned(!isPinned)
+        }
+    }
+
+    /// Esc or a click elsewhere: closes the settings first, then unpins the island.
+    /// Returns false when there was nothing to close.
+    func dismiss() -> Bool {
+        if isShowingSettings {
+            setShowingSettings(false)
+        } else if isPinned {
+            setPinned(false)
+        } else {
+            return false
+        }
+        return true
     }
 
     /// Animation for the island growing out of, or back into, the notch as media starts and stops.

@@ -13,8 +13,8 @@ struct ExpandedNotchView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Reserve the physical notch height at the top; show a subtle header label on non-notched displays.
-            topClearance
+            // The strip beside the physical notch; a label fills it on displays without one.
+            header
                 .frame(height: viewModel.geometry.notchHeight)
 
             Group {
@@ -31,22 +31,46 @@ struct ExpandedNotchView: View {
         }
     }
 
-    @ViewBuilder
-    private var topClearance: some View {
-        if !viewModel.geometry.hasHardwareNotch {
-            HStack {
+    private var header: some View {
+        HStack(spacing: 6) {
+            if !viewModel.geometry.hasHardwareNotch {
                 Text("Now Playing")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.white.opacity(0.45))
-                Spacer()
-                if isPinned {
-                    pinBadge
-                }
             }
-            .padding(.horizontal, 22)
-        } else {
-            Color.clear
+            Spacer()
+            if isPinned && !viewModel.geometry.hasHardwareNotch {
+                pinBadge
+            }
+            settingsButton
         }
+        .padding(.leading, 22)
+        .padding(.trailing, 20)
+    }
+
+    private var hasUpdate: Bool { viewModel.updater.status != .upToDate }
+
+    private var settingsButton: some View {
+        Button {
+            viewModel.setShowingSettings(!viewModel.isShowingSettings)
+        } label: {
+            Image(systemName: "gearshape.fill")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.white.opacity(viewModel.isShowingSettings ? 1 : 0.62))
+                .frame(width: 26, height: 26)
+                .overlay(alignment: .topTrailing) {
+                    if hasUpdate {
+                        Circle()
+                            .fill(.pink)
+                            .frame(width: 7, height: 7)
+                            .offset(x: -3, y: 3)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(TactileScaleButtonStyle())
+        .help(hasUpdate ? "Settings: an update is available" : "Settings")
+        .accessibilityLabel(hasUpdate ? "Settings, an update is available" : "Settings")
     }
 
     private func nowPlayingContent(track: NowPlayingTrack) -> some View {

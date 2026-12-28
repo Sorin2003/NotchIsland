@@ -94,6 +94,7 @@ final class NotchWindowController {
             panel.ignoresMouseEvents = true
             viewModel.cancelPendingHover()
             viewModel.setHovering(false)
+            viewModel.setShowingSettings(false)
             viewModel.setPinned(false)
             panel.orderOut(nil)
             return
@@ -143,11 +144,9 @@ final class NotchWindowController {
         localKeyMonitor = NSEvent.addLocalMonitorForEvents(
             matching: [.keyDown]
         ) { [weak self] event in
-            if event.keyCode == 53, self?.viewModel.isPinned == true {
-                self?.viewModel.setPinned(false)
-                return nil
-            }
-            return event
+            guard let self, event.keyCode == 53, self.viewModel.dismiss() else { return event }
+            self.updatePointerState(mouseLocation: NSEvent.mouseLocation)
+            return nil
         }
     }
 
@@ -161,6 +160,12 @@ final class NotchWindowController {
         return viewModel.geometry.islandScreenRect(for: hitSize, inflate: 6)
     }
 
+    private func isInside(_ mouseLocation: NSPoint) -> Bool {
+        if activeHitRect().contains(mouseLocation) { return true }
+        return viewModel.isShowingSettings
+            && viewModel.geometry.settingsScreenRect(height: viewModel.settingsHeight).contains(mouseLocation)
+    }
+
     private func updatePointerState(mouseLocation: NSPoint) {
         guard isLaptopScreenAvailable else {
             if !panel.ignoresMouseEvents {
@@ -168,19 +173,16 @@ final class NotchWindowController {
             }
             return
         }
-        let inside = activeHitRect().contains(mouseLocation)
-        let shouldIgnore = !inside && !viewModel.isPinned
-        if panel.ignoresMouseEvents != shouldIgnore {
-            panel.ignoresMouseEvents = shouldIgnore
+        // The panel is larger than what it draws, so clicks beside the island must reach what is below.
+        let inside = isInside(mouseLocation)
+        if panel.ignoresMouseEvents == inside {
+            panel.ignoresMouseEvents = !inside
         }
         viewModel.updateHover(inside: inside)
     }
 
     private func handleOutsideClick(mouseLocation: NSPoint) {
-        guard isLaptopScreenAvailable, viewModel.isPinned else { return }
-        if !activeHitRect().contains(mouseLocation) {
-            viewModel.setPinned(false)
-            updatePointerState(mouseLocation: mouseLocation)
-        }
+        guard isLaptopScreenAvailable, !isInside(mouseLocation), viewModel.dismiss() else { return }
+        updatePointerState(mouseLocation: mouseLocation)
     }
 }

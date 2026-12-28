@@ -21,14 +21,8 @@ enum MediaKeySender {
     }
 
     static func relaunchCurrentApp() {
-        let appPath = Bundle.main.bundlePath
-        guard appPath.hasSuffix(".app") else { return }
-        logger.notice("Accessibility granted; relaunching \(appPath, privacy: .public) to refresh PostEvent access")
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", "sleep 0.35 && open -n \"$1\"", "_", appPath]
-        try? process.run()
-        NSApp.terminate(nil)
+        logger.notice("Accessibility granted; relaunching to refresh PostEvent access")
+        AppRelauncher.relaunch()
     }
 
     static func promptForPermission() {

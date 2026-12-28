@@ -91,6 +91,10 @@ final class NowPlayingService {
 
     func requestMediaControlPermission() {
         MediaKeySender.openAccessibilitySettings()
+        refreshMediaKeyPermission()
+    }
+
+    func refreshMediaKeyPermission() {
         hasMediaKeyPermission = MediaKeySender.hasPermission
     }
 

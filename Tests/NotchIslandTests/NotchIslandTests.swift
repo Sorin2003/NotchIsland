@@ -1,6 +1,7 @@
 import AppKit
 import CoreGraphics
 import Foundation
+import SwiftUI
 import Testing
 @testable import NotchIslandKit
 
@@ -576,5 +577,65 @@ struct NotchIslandTests {
         #expect(NotchViewModel.mediaChangeAnimation(hasMedia: true, isExpanded: false, reduceMotion: false) != nil)
         #expect(NotchViewModel.mediaChangeAnimation(hasMedia: false, isExpanded: false, reduceMotion: true) != nil)
         #expect(NotchViewModel.mediaChangeAnimation(hasMedia: true, isExpanded: true, reduceMotion: false) == nil)
+    }
+
+    // MARK: - Settings popup
+
+    private let notchedGeometry = NotchGeometry(
+        frameWidth: 1512, safeTop: 32, leftAuxWidth: 663, rightAuxWidth: 663, menuBarHeight: 33,
+        screenFrame: CGRect(x: 0, y: 0, width: 1512, height: 982)
+    )
+
+    @Test func settingsKeepTheIslandOpen() {
+        let open = NotchPresentation.resolve(hasMedia: true, isHovering: false, isPinned: false, isShowingSettings: true)
+        #expect(open == .expanded(pinned: false))
+    }
+
+    @Test func settingsPopupHangsBelowTheIsland() {
+        let island = notchedGeometry.islandScreenRect(for: notchedGeometry.expandedSize)
+        let popup = notchedGeometry.settingsScreenRect(height: 200)
+        #expect(popup.maxY == island.minY - NotchGeometry.settingsGap)
+        #expect(popup.maxX == island.maxX - NotchGeometry.expandedShoulder)
+        #expect(popup.minX > island.minX)
+    }
+
+    @Test func tallestSettingsPopupFitsThePanel() throws {
+        let release = try #require(AppRelease(json: releaseJSON(tag: "v1.0.10")))
+        let view = SettingsView(
+            update: .failed(release),
+            opensAtLogin: .constant(true), staysOpen: .constant(true), showsDemo: .constant(true),
+            needsAccessibility: true, browsersToSetUp: BrowserKind.allCases,
+            installUpdate: {}, openDownloadPage: {}, allowAccessibility: {}, quit: {}
+        )
+        let height = NSHostingView(rootView: view).fittingSize.height
+        #expect(height > 200)
+        #expect(height <= NotchGeometry.settingsMaxHeight, "needs \(height)")
+    }
+
+    // MARK: - Updates
+
+    private func releaseJSON(tag: String, assets: [String] = ["NotchIsland.pkg", "NotchIsland.dmg"]) -> Data {
+        let list = assets.map { #"{"name": "\#($0)", "size": 1, "browser_download_url": "https://example.com/\#($0)"}"# }
+        return Data(#"{"tag_name": "\#(tag)", "draft": false, "assets": [\#(list.joined(separator: ","))]}"#.utf8)
+    }
+
+    @Test func releaseUsesTheDiskImage() {
+        let release = AppRelease(json: releaseJSON(tag: "v1.0.3"))
+        #expect(release?.version == "1.0.3")
+        #expect(release?.diskImage.absoluteString == "https://example.com/NotchIsland.dmg")
+        #expect(AppRelease(json: releaseJSON(tag: "v1.0.3", assets: ["NotchIsland.pkg"])) == nil)
+        #expect(AppRelease(json: Data(#"{"message": "API rate limit exceeded"}"#.utf8)) == nil)
+    }
+
+    @Test(arguments: [("1.0.2", false), ("1.0.1", false), ("1.0.3", true), ("1.0.10", true), ("1.1", true), ("2.0.0", true)])
+    func onlyNewerVersionsAreOffered(version: String, isOffered: Bool) throws {
+        let release = try #require(AppRelease(json: releaseJSON(tag: "v\(version)")))
+        #expect(release.isNewer(than: "1.0.2") == isOffered)
+    }
+
+    @Test func updateFromAnotherSignerIsRefused() {
+        #expect(throws: UpdateInstaller.Failure.self) {
+            try UpdateInstaller.requireSameSigner(URL(fileURLWithPath: "/System/Applications/Calculator.app"))
+        }
     }
 }

@@ -14,6 +14,12 @@ struct NotchGeometry: Equatable {
     static let expandedExtraWidth: CGFloat = 148
     static let expandedMinWidth: CGFloat = 408
     static let expandedBodyHeight: CGFloat = 136
+    /// How far the shoulders of the open island flare past its straight sides.
+    static let expandedShoulder: CGFloat = 12
+    static let settingsWidth: CGFloat = 300
+    static let settingsGap: CGFloat = 8
+    /// Room kept below the island for the settings popup at its tallest.
+    static let settingsMaxHeight: CGFloat = 520
 
     init(
         frameWidth: CGFloat,
@@ -113,7 +119,18 @@ struct NotchGeometry: Equatable {
     var panelSize: CGSize {
         CGSize(
             width: expandedSize.width + 48,
-            height: expandedSize.height + 48
+            height: expandedSize.height + Self.settingsGap + Self.settingsMaxHeight + 48
+        )
+    }
+
+    /// The settings popup hangs below the open island, lined up with its right side.
+    func settingsScreenRect(height: CGFloat) -> CGRect {
+        let island = islandScreenRect(for: expandedSize)
+        return CGRect(
+            x: island.maxX - Self.expandedShoulder - Self.settingsWidth,
+            y: island.minY - Self.settingsGap - height,
+            width: Self.settingsWidth,
+            height: height
         )
     }
 

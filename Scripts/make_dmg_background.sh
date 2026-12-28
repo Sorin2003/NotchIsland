@@ -106,7 +106,7 @@ func drawBackground() {
     ], size: 13, color: secondaryInk, in: flipped(354, 292, 266, 84))
 
     drawText([
-        ("You do this once for each version you download.\nNotchIsland has no Dock icon: look for it in the menu bar and at the notch.", .medium),
+        ("You do this once for each version you download.\nNotchIsland has no icon in the Dock or menu bar: point at the notch to open it.", .medium),
     ], size: 13, color: secondaryInk, in: flipped(32, 402, 596, 44), alignment: .center)
 }
 

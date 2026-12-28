@@ -6,10 +6,21 @@ PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 OUT="${PROJECT_DIR}/Installer"
 APP_BUNDLE="${PROJECT_DIR}/build/NotchIsland.app"
 
-# 1. Build NotchIsland.app. Installers are shared, so they are signed ad-hoc by default: an Apple
-#    Development certificate would publish its owner's email address and still not satisfy Gatekeeper.
-#    To sign properly, run with SIGN_IDENTITY="Developer ID Application: ...".
-SIGN_IDENTITY="${SIGN_IDENTITY:--}" "${SCRIPT_DIR}/bundle_app.sh"
+# 1. Build NotchIsland.app, signed with the self-signed "NotchIsland" certificate. Every published
+#    version must use that same certificate: the app refuses an update signed with another one, and
+#    macOS would ask for the permissions again. It holds no personal details, unlike an Apple
+#    Development certificate, which would publish its owner's email address. Neither satisfies
+#    Gatekeeper; that takes SIGN_IDENTITY="Developer ID Application: ..." and notarization.
+if [[ -z "${SIGN_IDENTITY:-}" ]]; then
+    if security find-identity -p codesigning 2>/dev/null | grep -q '"NotchIsland"'; then
+        SIGN_IDENTITY="NotchIsland"
+    else
+        echo "warning: no \"NotchIsland\" certificate in the keychain; signing ad-hoc." >&2
+        echo "warning: do not publish this build, installed copies will not accept it as an update." >&2
+        SIGN_IDENTITY="-"
+    fi
+fi
+SIGN_IDENTITY="${SIGN_IDENTITY}" "${SCRIPT_DIR}/bundle_app.sh"
 VERSION="$(plutil -extract CFBundleShortVersionString raw "${APP_BUNDLE}/Contents/Info.plist")"
 mkdir -p "${OUT}"
 
