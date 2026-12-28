@@ -400,9 +400,10 @@ struct ExpandedNotchView: View {
             Spacer(minLength: 8)
 
             Button {
-                service.openSourceApp()
+                viewModel.musicApp.open()
             } label: {
-                Text("Open Music")
+                Text("Open \(viewModel.musicApp.current?.name ?? "Music")")
+                    .lineLimit(1)
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.white.opacity(0.9))
                     .padding(.horizontal, 12)

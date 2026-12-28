@@ -40,6 +40,7 @@ final class NotchViewModel {
     let mediaService: NowPlayingService
     let calendar: CalendarService
     let loginItem = LoginItem()
+    let musicApp: MusicAppChoice
     let updater: Updater
     var geometry: NotchGeometry
     var isHovering = false
@@ -60,10 +61,12 @@ final class NotchViewModel {
         mediaService: NowPlayingService,
         calendar: CalendarService = CalendarService(),
         updater: Updater = Updater(),
+        musicApp: MusicAppChoice = MusicAppChoice(),
         geometry: NotchGeometry
     ) {
         self.mediaService = mediaService
         self.updater = updater
+        self.musicApp = musicApp
         self.calendar = calendar
         self.geometry = geometry
     }
@@ -147,8 +150,9 @@ final class NotchViewModel {
     func setShowingSettings(_ value: Bool) {
         guard value != isShowingSettings else { return }
         if value {
-            // These can change in System Settings while the popup is closed.
+            // These can change outside NotchIsland while the popup is closed.
             loginItem.refresh()
+            musicApp.refresh()
             calendar.refresh()
             updater.checkNow()
         }

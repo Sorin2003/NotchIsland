@@ -6,6 +6,9 @@ struct SettingsView: View {
     @Binding var opensAtLogin: Bool
     let loginWasRefused: Bool
     @Binding var staysOpen: Bool
+    let musicApps: [MusicApp]
+    @Binding var musicApp: MusicApp?
+    let chooseOtherMusicApp: () -> Void
     @Binding var showsCalendar: Bool
     let calendarWasRefused: Bool
     let browsersToSetUp: [BrowserKind]
@@ -35,6 +38,7 @@ struct SettingsView: View {
                     : "Your events, on a page to the right",
                 isOn: $showsCalendar
             )
+            musicAppRow
 
             if !browsersToSetUp.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -101,6 +105,34 @@ struct SettingsView: View {
         }
     }
 
+    private var musicAppRow: some View {
+        HStack(spacing: 12) {
+            label("Music app", detail: "When nothing is playing")
+            Spacer(minLength: 0)
+            Menu {
+                ForEach(musicApps, id: \.self) { app in
+                    Toggle(app.name, isOn: Binding(get: { musicApp == app }, set: { _ in musicApp = app }))
+                }
+                Divider()
+                Button("Other App…", action: chooseOtherMusicApp)
+            } label: {
+                HStack(spacing: 5) {
+                    Text(musicApp?.name ?? "Choose")
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.55))
+                }
+                .pill()
+            }
+            .menuStyle(.button)
+            .buttonStyle(TactileScaleButtonStyle(pressedScale: 0.94))
+            .menuIndicator(.hidden)
+            .accessibilityLabel("Music app")
+            .accessibilityValue(musicApp?.name ?? "")
+        }
+    }
+
     private func label(_ title: String, detail: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title)
@@ -127,13 +159,20 @@ struct SettingsView: View {
     private func pillButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(.white.opacity(0.9))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
-                .overlay(Capsule(style: .continuous).strokeBorder(.white.opacity(0.24), lineWidth: 0.75))
-                .contentShape(Capsule(style: .continuous))
+                .pill()
         }
         .buttonStyle(TactileScaleButtonStyle(pressedScale: 0.94))
+    }
+}
+
+private extension View {
+    /// The outlined capsule around a button's text.
+    func pill() -> some View {
+        font(.system(size: 11.5, weight: .medium))
+            .foregroundStyle(.white.opacity(0.9))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .overlay(Capsule(style: .continuous).strokeBorder(.white.opacity(0.24), lineWidth: 0.75))
+            .contentShape(Capsule(style: .continuous))
     }
 }

@@ -604,6 +604,7 @@ struct NotchIslandTests {
         let view = SettingsView(
             update: .failed(release),
             opensAtLogin: .constant(false), loginWasRefused: true, staysOpen: .constant(true),
+            musicApps: [], musicApp: .constant(nil), chooseOtherMusicApp: {},
             showsCalendar: .constant(true), calendarWasRefused: true,
             browsersToSetUp: BrowserKind.allCases,
             installUpdate: {}, openDownloadPage: {}, quit: {}

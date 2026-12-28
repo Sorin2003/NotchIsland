@@ -214,8 +214,9 @@ final class NowPlayingService {
             }
             return
         }
-        let bundleID = track?.source.bundleIdentifier ?? "com.apple.Music"
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
+        guard let bundleID = track?.source.bundleIdentifier,
+              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
+        else { return }
         let config = NSWorkspace.OpenConfiguration()
         config.activates = true
         NSWorkspace.shared.openApplication(at: url, configuration: config)

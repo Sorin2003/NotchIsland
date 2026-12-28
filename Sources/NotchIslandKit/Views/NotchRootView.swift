@@ -83,6 +83,12 @@ struct NotchRootView: View {
                 get: { viewModel.isPinned },
                 set: { viewModel.setPinned($0) }
             ),
+            musicApps: viewModel.musicApp.options,
+            musicApp: Binding(
+                get: { viewModel.musicApp.current },
+                set: { if let app = $0 { viewModel.musicApp.pick(app.bundleIdentifier) } }
+            ),
+            chooseOtherMusicApp: { viewModel.musicApp.chooseOther() },
             showsCalendar: Binding(
                 get: { viewModel.calendar.isEnabled },
                 set: { viewModel.setShowsCalendar($0) }
