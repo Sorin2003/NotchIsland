@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     let update: Updater.Status
     @Binding var opensAtLogin: Bool
+    let loginWasRefused: Bool
     @Binding var staysOpen: Bool
     @Binding var showsDemo: Bool
     let needsAccessibility: Bool
@@ -20,7 +21,13 @@ struct SettingsView: View {
                 divider
             }
 
-            toggle("Open at login", isOn: $opensAtLogin)
+            toggle(
+                "Open at login",
+                detail: loginWasRefused
+                    ? "macOS refused this copy. Open NotchIsland from the Applications folder and try again."
+                    : nil,
+                isOn: $opensAtLogin
+            )
             toggle("Keep the island open", detail: "Until you click somewhere else", isOn: $staysOpen)
             toggle("Show a demo track", isOn: $showsDemo)
 

@@ -19,7 +19,7 @@ struct NotchGeometry: Equatable {
     static let settingsWidth: CGFloat = 300
     static let settingsGap: CGFloat = 8
     /// Room kept below the island for the settings popup at its tallest.
-    static let settingsMaxHeight: CGFloat = 520
+    static let settingsMaxHeight: CGFloat = 560
 
     init(
         frameWidth: CGFloat,

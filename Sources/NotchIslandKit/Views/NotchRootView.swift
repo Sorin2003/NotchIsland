@@ -78,6 +78,7 @@ struct NotchRootView: View {
                 get: { viewModel.loginItem.isEnabled },
                 set: { viewModel.loginItem.setEnabled($0) }
             ),
+            loginWasRefused: viewModel.loginItem.wasRefused,
             staysOpen: Binding(
                 get: { viewModel.isPinned },
                 set: { viewModel.setPinned($0) }
