@@ -88,10 +88,6 @@ struct NotchRootView: View {
                 set: { viewModel.setShowsCalendar($0) }
             ),
             calendarWasRefused: viewModel.calendar.isEnabled && viewModel.calendar.access == .denied,
-            showsDemo: Binding(
-                get: { service.isDemoEnabled },
-                set: { service.setDemo($0) }
-            ),
             browsersToSetUp: BrowserKind.allCases.filter { service.browserSetupNeeded.contains($0) },
             installUpdate: { viewModel.updater.install() },
             openDownloadPage: { viewModel.updater.openDownloadPage() },

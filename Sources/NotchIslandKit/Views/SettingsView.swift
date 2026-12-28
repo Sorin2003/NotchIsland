@@ -8,7 +8,6 @@ struct SettingsView: View {
     @Binding var staysOpen: Bool
     @Binding var showsCalendar: Bool
     let calendarWasRefused: Bool
-    @Binding var showsDemo: Bool
     let browsersToSetUp: [BrowserKind]
     let installUpdate: () -> Void
     let openDownloadPage: () -> Void
@@ -36,7 +35,6 @@ struct SettingsView: View {
                     : "Your events, on a page to the right",
                 isOn: $showsCalendar
             )
-            toggle("Show a demo track", isOn: $showsDemo)
 
             if !browsersToSetUp.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
